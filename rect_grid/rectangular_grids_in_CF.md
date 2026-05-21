@@ -26,7 +26,7 @@ This fully describes a simple grid:
 
 ![plot of rectangular grid](basic_grid.png "rect grid")
 
-In this plot, the dots are the nodes of the grid, and the recrangular boxes are the cells.
+In this plot, the dots are the nodes of the grid, and the rectangular boxes are the cells.
 
 ## Data associated with the grid.
 
@@ -35,13 +35,13 @@ These types of grids are often used in oceanographic, and other, modeling applic
 ### On the nodes:
 
 On the nodes: there is a value associated with each node of the grid.
-These are usually "point" values -- that is, they are the value of some parmeter at those particular points.
+These are usually "point" values -- that is, they are the value of some parameter at those particular points.
 
 ### On the cells:
 
 Model results are also often associated not with the nodes, but rather with the cells. In this case, there  is one value for each cell, rather than one for each node.
-Sometimes those value are defined at a point within the cell (commonly the center),
-and sometimes, the value is associated the cell  itself -- for example an average value over the  entire cell.
+Sometimes those values are defined at a point within the cell (commonly the center),
+and sometimes the value is associated the cell  itself -- for example an average value over the  entire cell.
 
 ## Representing this in CF.
 
@@ -51,7 +51,7 @@ It does, however, have the concept of coordinates and cells, which can be used t
 
 ### Defining the grid:
 
-The nodes can be defined in terms of the latitude and longitude (x,y) arrays. If you set the name of the dimension equal to the name of the variable, CF interprets that as a "coordinate", so we can define the grid as so:
+The nodes can be defined in terms of the latitude and longitude `(x, y)` arrays. If you set the name of the dimension equal to the name of the variable, CF interprets that as a "coordinate", so we can define the grid as so:
 
 ```
 dimensions:
@@ -79,7 +79,7 @@ Data associated with the nodes of this grid are pretty straightforward.
 
 This is the "standard" data layout originally used by COARDS: CF Sec 5.1
 
-Give them the nodes as coordinates:
+Give variables the nodes as coordinates:
 
 ```
 dimensions:
@@ -103,7 +103,7 @@ double node_data(node_lon, node_lat) ;
         node_data:coordinates = "node_lon node_lat" ;
 ```
 
-So now there is data associated with positions -- good. And the positions are coordinate variables, which are known to be monotonic. It's defined where all the points are in space, and the 1-D monotonic coordinate variables indicate that the is a rectangular grid, so interpolation, etc, can be done.
+So now there is data associated with positions -- good. And the positions are coordinate variables, which are known to be monotonic. It's defined where all the points are in space, and the 1-D monotonic coordinate variables indicate that this is a rectangular grid, so interpolation, etc. can be performed.
 
 ### Data on the cells:
 
@@ -122,6 +122,9 @@ double data(cell_lon, cell_lat) ;
 ```
 
 All good -- but that's not enough to know where these data apply to, or what it means. CF requires "coordinates" to specify that ..
+
+Commonly, coordinates are defined at the center of the cells,
+
 
 [more to come ....]
 
