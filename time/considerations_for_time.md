@@ -1,13 +1,12 @@
 # Considerations for the time coordinate in CF
 
-In the CF metadata conventions, time coordinates are represented but a:
+In the CF metadata conventions, time coordinates are represented in the:
 
 "[time_delta] since [epoch]" form, e.g. `units="days since 1990-01-01T00:00:00"`
 
-where *time delta* is a unit of time duration, and `epoch` is a date and time in the appropriate calendar.
+where `time delta` is a unit of time duration, and `epoch` is a date and time in the appropriate calendar.
 
-
-https://cfconventions.org/Data/cf-conventions/cf-conventions-1.13/cf-conventions.html#time-coordinate
+See: https://cfconventions.org/Data/cf-conventions/cf-conventions-1.13/cf-conventions.html#time-coordinate
 
 [NOTE: this should be replaced with a link the latest release, if there is a URL for that]
 
@@ -17,54 +16,67 @@ There are a number of rules and recommendations laid out in the CF docs -- this 
 
 In the representation, there are a number of choices to be made:
 
- * What "time_delta" to use -- days, hours, seconds ....
+ * What "time delta" to use -- days, hours, seconds ....
  * What epoch to be used
  * What data type to be used.
 
 These are not independent choices -- the implications of each choice affect the others.
 
 Note: It is often a good idea to use a form that is similar to how the original data are stored / computed / collected.
-That is, f a model is using seconds since 1970-01-01, then that's a good option.
+That is, if a model is using seconds since 1970-01-01, then that's a good option.
 
 ### Choice of time_delta
 
 CF does not allow `years` or `months`, as they are not uniquely defined. But `days`, `hours`, `seconds` and sometimes even `milliseconds` are common choices.
 
-One assumption in CF is that units can be losslessly converted between physically equivalent units without changing their meaning.
-Thus, while the choice of `days` (particularly integer days) may convey the impression of low precision, and `seconds` has a higher precision, that is not necessarily the case -- end users may never know how it was encoded.
+If there is not an obvious choice guided by the original source, it is a good idea to use a unit that captures the precision of the data -- e.g. if the data are precise to the second, use seconds.
+
+NOTE: One assumption in CF is that units can be losslessly converted between physically equivalent units without changing their meaning.
+Thus, while the choice of `days` (particularly integer days) may convey the impression of low precision, and `seconds` has a higher precision, that is not necessarily the case -- `days` may be converted to 86400s -- end users may never know how it was originally encoded.
 
 ### Choice of epoch
 
+CF can essentially use any epoch that is within the range of the calendar chosen. However, there are a few considerations, particualry if a limited precision data type is chosen, to make sure the date range required can be accurately captured.
+
+Common choices include:
+
+- a standard epoch, such as 1970-01-01 or 1958-01-01
+- The start of the data in question
+- The start of the year of the data
+- The start of a model run
+
+Any of these are fine, as long as data type supports the dat ramge required
+
 ### Choice of data type
 
-CF is standard for netcdf files and compatible formats -- these formats allow the use of multiple data types (e.g. integers, floating point) of various precisions.
+CF is a standard for netcdf files and compatible formats -- these formats allow the use of multiple data types (e.g. integers, floating point) of various precisions.
 
 In most CF variables the data type is selected to fit the data source -- but time is a special case with its own considerations.
 
 #### floating point vs integer types
 
-As for a float type versus an integer type -- "floating point is hard!"
+When considering a float type versus an integer type -- "floating point is hard!" (paraphrased from William Kahan)
 
-There are very many confusions out there that confuse folks not fully familiar with numerical analysis. So for this discussion a bit of terminology is introduced:
+There are very aspects of floating point out there that confuse folks not fully familiar with numerical analysis. So for this discussion a bit of terminology is introduced:
 
 The question is not whether we should store a time coordinate as a real number or integer in the mathematical sense, but rather, whether the time coordinate should be stored in a
 [floating point](https://en.wikipedia.org/wiki/Floating-point_arithmetic)
 or
 [fixed point](https://en.wikipedia.org/wiki/Fixed-point_arithmetic)
 type.
-A fixed point type is a data type that has a fixed precision (e.g. same number of decimal places), whereas floating point type the precision varies with the magnitude of the number.
 
+A fixed point type is a data type that has a fixed precision (e.g. same number of decimal places), whereas a floating point type the precision varies with the magnitude of the number.
 
 Using integer seconds, or microseconds, etc. is really a version of fixed point -- not "integer" per say (the computer type is integer, but not the meaning). It is a way to clearly define the precision -- fraction of hours, for example.
 
-Time is really a continuum -- a real number. But floating point data types are not a more accurate representation of the real number line than fixed point numbers.
-And I argue that they are a less accurate way in this particular use case.
+Time is really a continuum -- representable by a real number. But floating point data types are not a more accurate representation of the real number line than fixed point numbers, and I argue that they are a less accurate way in this particular use case.
 
 The power of floating point, and why it's so useful, is that it stores a given precision in the mantissa, separate from the exponent --
-so regardless of the order of magnitude of your values, you get the same amount of *relative* precision (e.g. significant figures).
+so regardless of the order of magnitude of your values, you get the same amount of *relative* precision (i.e. significant figures).
 
 But that is also the downside -- the level of precision depends on the order of magnitude of the number (in the numerical analysis world, this is what leads to loss of precision due to catastrophic cancellation).
-And in a CF-style time coordinate this is really bad, as the order of magnitude of the value can vary a lot within one variable:
+
+In a CF-style time coordinate this is really bad, as the order of magnitude of the value can vary a lot within one variable:
 
 `days since an_epoch`
 
@@ -102,10 +114,10 @@ I think the case of needing directly human-readable time coordinates is pretty m
 #### Challenges with a float32 type
 
 The problems with using a 32 bit float type has practical consequences.
-An example of some model output files that did not originally use CF -- a CF-compliant time coordinate was added at the request of the community.
-But it used a `float` variable.
+An example is some model output files that did not originally use CF -- a CF-compliant time coordinate was added at the request of the community,
+but it used a `float` (single precision) variable.
 
-The result was that while the model output was hourly, when the timestamps werre converted to a native datetime type, the timesteps were set to, e.g. 12:00:13, rather than 12:00:00. This was challenging, as an out of range error resulted for the results at 12:00 -- not good. The problem was that a float simply couldn't hold second-level precision with the epoch that was used -- practically speaking 13 seconds didn't matter in the model results, but computers are pedantic, so it caused real problems.
+The result was that while the model output was hourly, when the timestamps were converted to a native datetime type, the timesteps were set to, e.g. 12:00:13, rather than 12:00:00. This was challenging, as an out of range error resulted for the results at 12:00 -- not good. The problem was that a `float` simply couldn't hold second-level precision with the epoch that was used -- practically speaking 13 seconds didn't matter in the model results, but computers are pedantic, so it caused real problems.
 
 
 #### Challenges with a double type
@@ -115,9 +127,9 @@ And indeed, the model referenced above now used a float64.
 
 However, there are complications / considerations:
 
-A double type not only provided variable precsion depending on magnitude, it also provides far more precision that is likely required. This is particulary a challenge when converting to another data type.
+A double type not only provided variable precision depending on magnitude, it also provides far more precision that is likely required. This is particulary a challenge when converting to another data type.
 
-For example, the [xarray](https://xarray.dev/) uses a native dateimte type with nanosecond precision. So when it a converted float64 time variable to the native format, there would be nanoseconds infromation that was not meaningful, but was in the data. When converting back to other units, there was no way for teh software to know that that level of precision wasn't meaningful.
+For example, the [xarray](https://xarray.dev/) library uses a native datetime type with nanosecond precision. So when it a converted float64 time variable to the native format, there would be nanoseconds infromation that was not meaningful, but was in the data. When converting back to other units, there was no way for the software to know that that level of precision wasn't meaningful, so it saved in in "nanoseconds since", which is not well supported by time libraries.
 
 So: not enough precision is fatal, but too much precision is also problematic.
 
