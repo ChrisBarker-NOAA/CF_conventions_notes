@@ -203,8 +203,6 @@ The distinction is therefore not simply whether profiles were collected by the s
 
 ### 4.4 Points
 
-### 4.4 Points
-
 CF point data represent observations at scattered locations and times, with no implied relationship among the coordinate positions of individual observations. Each point feature contains a single data element. However, multiple point features may be represented together in a single dataset where they form a coherent collection.
 
 For example, a point cloud, a set of measurements on an irregular spatial grid, or model output at scattered locations may appropriately be represented as a single dataset containing multiple point features. In these cases, the collection represents a meaningful spatial dataset or product.
